@@ -60,17 +60,10 @@ async function request<T>(
   return result.data as T;
 }
 
-/**
- * Fetch 4 realtime KPI Cards summary (IPL balance, donation balance, monthly expense, resident bill)
- */
 export async function getFinanceSummary(): Promise<KpiCardsSummary> {
   return request<KpiCardsSummary>("/api/finance/summary", { method: "GET" });
 }
 
-/**
- * Fetch paginated transactions for transparency table.
- * Supports filtering by ?fund=ipl or ?fund=donation, ?type=IPL or ?type=DONATION.
- */
 export async function getFinanceTransactions(params?: {
   fund?: "ipl" | "donation" | string;
   type?: "IPL" | "DONATION" | "DONASI" | "ALL" | string;
@@ -94,9 +87,6 @@ export async function getFinanceTransactions(params?: {
   return request<PaginatedTransactionsResult>(url, { method: "GET" });
 }
 
-/**
- * Fetch expenditures by fund ("ipl" | "donation") directly for ExpenditureTransparencyTable
- */
 export async function getExpendituresByFund(
   fund: "ipl" | "donation",
 ): Promise<ExpenditureItem[]> {
@@ -108,9 +98,6 @@ export async function getExpendituresByFund(
   return result.expenditures || [];
 }
 
-/**
- * Submit a new expense transaction (Admin only)
- */
 export async function createExpenseTransaction(
   data: CreateExpenseInput,
 ): Promise<TransactionListItem> {
@@ -124,9 +111,6 @@ export async function createExpenseTransaction(
   );
 }
 
-/**
- * Record a new community donation to the DONASI fund
- */
 export async function recordDonation(
   data: CreateDonationInput,
 ): Promise<TransactionListItem> {
@@ -140,9 +124,6 @@ export async function recordDonation(
   );
 }
 
-/**
- * Fetch resident bills (Warga gets own bills, Admin gets all)
- */
 export async function getResidentBills(params?: {
   status?: string;
   month?: number;
@@ -167,9 +148,6 @@ export async function getResidentBills(params?: {
   );
 }
 
-/**
- * Batch generate monthly IPL bills for verified residents (Admin only)
- */
 export async function generateMonthlyBills(
   data: GenerateBillsInput,
 ): Promise<{ generatedCount: number; message: string }> {
@@ -183,9 +161,6 @@ export async function generateMonthlyBills(
   );
 }
 
-/**
- * Submit payment proof for a resident bill (Resident)
- */
 export async function payResidentBill(
   billId: string,
   data: PayBillInput,
@@ -200,9 +175,6 @@ export async function payResidentBill(
   );
 }
 
-/**
- * Verify resident bill payment and credit IPL fund (Admin only)
- */
 export async function verifyResidentBill(
   billId: string,
 ): Promise<ResidentBillItem> {
@@ -215,9 +187,6 @@ export async function verifyResidentBill(
   );
 }
 
-/**
- * Reject resident bill payment proof (Admin only)
- */
 export async function rejectResidentBill(
   billId: string,
   reason?: string,

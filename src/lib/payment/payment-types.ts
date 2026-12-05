@@ -1,5 +1,3 @@
-/** Types for the Midtrans Snap popup loaded by `MidtransSnapScript`. */
-
 export type MidtransResult = {
   status_code: string;
   status_message: string;

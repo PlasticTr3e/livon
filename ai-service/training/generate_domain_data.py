@@ -68,7 +68,6 @@ LABELED_DATA: list[tuple[str, str]] = [
     ("malah tambah parah banjirnya setelah tanggul digali", "negative"),
     ("rugi besar kalau dana warga dipakai untuk proyek gagal ini", "negative"),
 
-    # Positive - civic support, urgency alignment, gratitude, negated-negative praise
     ("sangat dibutuhkan", "positive"),
     ("ini sangat dibutuhkan warga", "positive"),
     ("untuk sekarang urgent jadi sangat dibutuhkan", "positive"),

@@ -82,7 +82,6 @@ function getPasswordUpdateBody(formData: FormData) {
     formData.get("newPassword") || formData.get("confirmPassword"),
   );
 
-  // Skip password fields entirely when only profile info is being updated.
   if (!wantsPasswordChange) return {};
 
   return {

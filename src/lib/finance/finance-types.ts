@@ -28,7 +28,6 @@ export interface KpiCardsSummary {
   donationCount: number;
   iplIncome: number;
 
-  // Indonesian aliases
   monthlyExpense: number;
   saldoIpl: number;
   saldoDonasi: number;
@@ -115,7 +114,6 @@ export interface ResidentBillItem {
   paidAt: string | null;
   paymentProofUrl: string | null;
   notes: string | null;
-  /** Rincian tagihan (Keamanan, Kebersihan, ...). Selalu minimal satu baris. */
   items?: BillItemLine[];
   createdAt: string;
   residentName?: string;

@@ -4,7 +4,6 @@ import type { AuthPayload } from "@/lib/auth";
 import { financeRoute } from "./finance-route";
 import { PaymentError } from "./payment-service";
 
-/** financeRoute for pengurus only: 401 when signed out, 403 for users without management access. */
 export function adminFinanceRoute(
   req: NextRequest,
   action: (user: AuthPayload) => Promise<unknown>,

@@ -23,13 +23,8 @@ export const financeHubQuery = z.object({
   orderFund: z.enum(["ALL", "IPL", "DONASI"]).default("ALL"),
   billId: z.string().uuid().optional(),
 });
-// Rows per page for every list on Billing & Care (bills, ledger, history).
 const limit = 10;
 
-/**
- * Bills that drive the IPL summary card. Independent of the history page the
- * resident is viewing: every unpaid bill (oldest due first) plus the latest bill.
- */
 async function getSummaryBills(userId: string): Promise<ResidentBillItem[]> {
   const [open, latest] = await Promise.all([
     prisma.residentBill.findMany({

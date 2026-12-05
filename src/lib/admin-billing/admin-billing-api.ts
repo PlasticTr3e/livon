@@ -112,7 +112,6 @@ export const fetchDonationAdmin = (
     signal,
   );
 
-/** Uses the existing expense endpoint (AGENCY only, balance-checked server side). */
 export const withdrawDonation = (input: {
   title: string;
   amount: number;

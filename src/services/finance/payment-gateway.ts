@@ -6,7 +6,6 @@ export type GatewayStatus = {
   payment_type?: string;
   currency?: string;
   transaction_id?: string;
-  /** Virtual account: [{ bank: "bca", va_number: "..." }] */
   va_numbers?: { bank?: string; va_number?: string }[];
   permata_va_number?: string;
   bank?: string;
@@ -15,7 +14,6 @@ export type GatewayStatus = {
   store?: string;
 };
 
-/** Bank / penerbit yang dipakai warga, diambil dari notifikasi Midtrans. */
 export function gatewayPaymentBank(status: GatewayStatus): string | null {
   if (status.va_numbers?.[0]?.bank) return status.va_numbers[0].bank;
   if (status.permata_va_number) return "permata";

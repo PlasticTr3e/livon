@@ -7,7 +7,6 @@ export type DonationIncomeItem = {
   amount: number;
   message: string | null;
   date: string;
-  /** Only filled for pengurus: real name behind an anonymous donation. */
   realName?: string | null;
   paymentType?: string | null;
   paymentBank?: string | null;
@@ -19,7 +18,6 @@ const MANUAL_TITLE_PREFIX = "Donasi Kas Perumahan - ";
 const ANONYMOUS_LABELS = new Set(["hamba allah", "anonim", "anonymous"]);
 const DEFAULT_MANUAL_NOTE = /^Donasi untuk kas perumahan dari /i;
 
-/** Riwayat uang masuk ke kantong donasi (online via Midtrans maupun dicatat pengurus). */
 export async function getDonationIncomes(
   page: number,
   limit: number,

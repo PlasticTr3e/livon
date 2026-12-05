@@ -1,8 +1,3 @@
-/**
- * Kontak customer service developer perumahan untuk urusan IPL.
- * IPL saat ini dikelola developer, jadi tagihan yang lewat jatuh tempo
- * harus dikonfirmasi lewat CS ini.
- */
 const rawWhatsapp = process.env.NEXT_PUBLIC_IPL_CS_WHATSAPP ?? "";
 const rawPhone = process.env.NEXT_PUBLIC_IPL_CS_PHONE ?? rawWhatsapp;
 

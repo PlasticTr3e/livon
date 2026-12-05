@@ -10,7 +10,6 @@ import {
 
 export const dynamic = "force-dynamic";
 
-/** Total kas donasi + riwayat uang masuk / keluar dengan filter tanggal. */
 export async function GET(req: NextRequest) {
   return adminFinanceRoute(req, () =>
     getDonationAdmin(donationAdminQuery.parse(searchParamsOf(req))),

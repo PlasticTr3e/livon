@@ -18,7 +18,6 @@ export interface ResidentBillSummary {
 }
 
 export interface KpiCardsSummary {
-  // Exact fields expected by finance-store & new components:
   iplBalance: number;
   donationBalance: number;
   monthExpense: number;
@@ -29,8 +28,6 @@ export interface KpiCardsSummary {
   donationIncome: number;
   donationCount: number;
   iplIncome: number;
-
-  // Naming aliases to ensure 100% frontend compatibility with Indonesian variables
   monthlyExpense: number;
   saldoIpl: number;
   saldoDonasi: number;

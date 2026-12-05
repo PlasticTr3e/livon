@@ -1,4 +1,3 @@
-/** Labels, validation feedback, and server-generated messages displayed by the UI. */
 export const extraEnglishToIndonesian = `
 Management => Pengelolaan
 Whole month => Sebulan

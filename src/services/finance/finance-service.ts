@@ -54,13 +54,6 @@ function getOutstandingPeriods(
   return periods;
 }
 
-/**
- * Retrieves the 4 realtime KPI Cards:
- * 1. Saldo Kas IPL
- * 2. Saldo Kas Donasi
- * 3. Total Pengeluaran Bulan Ini
- * 4. Status Tagihan Warga yang sedang login
- */
 export async function getFinanceSummary(
   userId?: string,
 ): Promise<KpiCardsSummary> {
@@ -80,7 +73,6 @@ export async function getFinanceSummary(
     999,
   );
 
-  // 1. Fetch Realtime Fund Balances and Monthly Aggregates
   const [summaries, monthlyExpenseAgg, monthlyIncomeAgg, donationCount] =
     await Promise.all([
       prisma.financeSummary.findMany({
@@ -137,7 +129,6 @@ export async function getFinanceSummary(
     ? Number(monthlyIncomeAgg._sum.amount)
     : 0;
 
-  // 4. Fetch Active Citizen Bill Status for the logged-in user
   let residentBill: ResidentBillSummary | null = null;
   let iplPaidThrough: string = shiftBillingPeriod(currentPeriod, -1);
   let outstandingIplPeriods: string[] = [];
@@ -218,11 +209,6 @@ export async function getFinanceSummary(
   };
 }
 
-/**
- * Retrieves paginated financial transactions for citizen transparency table
- * Supports filtering by ?type=IPL or ?type=DONATION (or ?fundType=IPL/DONASI),
- * transaction type (PEMASUKAN / PENGELUARAN), search, category, and dates.
- */
 export async function getFinanceTransactions(
   query: TransactionQueryInput,
 ): Promise<PaginatedTransactionsResult> {
@@ -248,7 +234,6 @@ export async function getFinanceTransactions(
   let resolvedFundType: FundType | undefined;
   let resolvedTransactionType: TransactionType | undefined;
 
-  // 1. Resolve fund type filter (IPL vs DONATION/DONASI)
   if (rawFund === "IPL" || rawType === "IPL") {
     resolvedFundType = FundType.IPL;
   } else if (
@@ -260,7 +245,6 @@ export async function getFinanceTransactions(
     resolvedFundType = FundType.DONASI;
   }
 
-  // 2. Resolve transaction type filter (PEMASUKAN vs PENGELUARAN)
   if (rawType === "PEMASUKAN" || rawType === "INCOME") {
     resolvedTransactionType = TransactionType.PEMASUKAN;
   } else if (rawType === "PENGELUARAN" || rawType === "EXPENSE") {
@@ -381,11 +365,6 @@ export async function getFinanceTransactions(
   };
 }
 
-/**
- * Creates a new expense report in an atomic database transaction.
- * Deducts the amount from the respective FinanceSummary balance and increments totalExpense.
- */
-/** Thrown when a withdrawal would push a fund balance below zero. */
 export class InsufficientFundError extends Error {
   constructor(
     public readonly fundType: FundType,
@@ -406,7 +385,6 @@ export async function createExpenseReport(
   const amountDecimal = new Prisma.Decimal(input.amount);
 
   return prisma.$transaction(async (tx) => {
-    // 0. Lock the fund row so concurrent withdrawals cannot overdraw the balance.
     const [fund] = await tx.$queryRaw<{ balance: Prisma.Decimal }[]>`
       SELECT balance FROM finance_summaries
       WHERE "fundType" = ${input.fundType}::"FundType"
@@ -419,7 +397,6 @@ export async function createExpenseReport(
       throw new InsufficientFundError(input.fundType, available.toNumber());
     }
 
-    // 1. Create the financial expense transaction
     const transaction = await tx.financialTransaction.create({
       data: {
         title: input.title,
@@ -444,7 +421,6 @@ export async function createExpenseReport(
       },
     });
 
-    // 2. Atomically update the respective fund balance in FinanceSummary
     await tx.financeSummary.upsert({
       where: { fundType: input.fundType },
       update: {
@@ -496,10 +472,6 @@ export async function createExpenseReport(
   });
 }
 
-/**
- * Records an incoming community donation into the DONASI fund.
- * Atomically creates a PEMASUKAN transaction and increments the DONASI balance in FinanceSummary.
- */
 export async function recordDonation(
   donorUserId: string | null,
   input: CreateDonationInput,
@@ -584,12 +556,6 @@ export async function recordDonation(
   });
 }
 
-/**
- * Retrieves resident bills with role-based access control:
- * - Managers can view all resident bills, with filters for status, month, year, or citizen search.
- * - WARGA can only view their own bills.
- * - Other roles cannot view private citizen bills (returns empty).
- */
 export async function getResidentBills(
   viewer: { userId: string; role: Role },
   query: BillQueryInput,
@@ -688,9 +654,6 @@ export async function getResidentBills(
   };
 }
 
-/**
- * Admin action to batch-generate monthly IPL bills for all verified citizens.
- */
 export async function generateMonthlyBills(
   adminId: string,
   input: GenerateBillsInput,
@@ -732,9 +695,6 @@ export async function generateMonthlyBills(
   };
 }
 
-/**
- * Citizen action to submit proof of payment for their IPL bill.
- */
 export async function payResidentBill(
   userId: string,
   billId: string,
@@ -781,11 +741,6 @@ export async function payResidentBill(
   };
 }
 
-/**
- * Admin action to verify a resident's bill payment.
- * Atomically marks the bill as LUNAS, records an incoming transaction (PEMASUKAN, IPL),
- * and increments the IPL balance in FinanceSummary.
- */
 export async function verifyResidentBill(
   adminId: string,
   billId: string,

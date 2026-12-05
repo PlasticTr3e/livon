@@ -5,7 +5,6 @@ import {
   PAYMENT_ROUTES,
 } from "./billing";
 
-/** Donation choices carried from the donation form to the checkout page via the URL. */
 export type DonationCheckoutDetails = {
   amount: number;
   anonymous: boolean;
@@ -28,7 +27,6 @@ export function buildDonationCheckoutHref(details: DonationCheckoutDetails) {
   return `${PAYMENT_ROUTES.donationCheckout}?${query.toString()}`;
 }
 
-/** Returns null when the amount is missing or out of range. */
 export function parseDonationCheckoutQuery(
   searchParams: SearchParams,
 ): DonationCheckoutDetails | null {
