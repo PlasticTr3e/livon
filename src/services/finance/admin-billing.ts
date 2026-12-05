@@ -19,10 +19,6 @@ import { PaymentError } from "./payment-service";
 
 const PAGE_SIZE = 10;
 
-/* ------------------------------------------------------------------ */
-/* Helpers                                                             */
-/* ------------------------------------------------------------------ */
-
 const periodSchema = z
   .string()
   .regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Periode harus YYYY-MM");
@@ -573,7 +569,6 @@ export async function getDonationAdmin(
     }),
   ]);
 
-  // Antusiasme donasi: jumlah donasi & nominal per bulan sepanjang tahun periode.
   const trend = Array.from({ length: 12 }, (_, index) => ({
     period: periodKey(year, index + 1),
     label: new Date(year, index, 1).toLocaleDateString("id-ID", {

@@ -1,6 +1,5 @@
 import { z } from "zod";
 
-// Kept self-contained because community-api.test.mjs transpiles this file without @/ path aliases.
 function isSafeCommunityMediaUrl(value: string): boolean {
   const trimmed = value.trim();
   if (!trimmed || /[\u0000-\u001F\u007F]/.test(trimmed)) return false;

@@ -13,7 +13,6 @@ const rupiah = (amount: unknown) =>
   `Rp ${Number(amount).toLocaleString("id-ID")}`;
 const reminderTypes = ["bill_unpaid", "bill_overdue"];
 
-/** Called inside the same transaction that credits the payment. */
 export async function notifyPaidPayment(
   db: NotificationDb,
   order: PaidPayment,
@@ -47,7 +46,6 @@ export async function notifyPaidPayment(
     });
 }
 
-/** Backfill existing events and evaluate deadline changes whenever the inbox polls. */
 export async function syncBillingNotifications(
   db: Prisma.TransactionClient,
   userId: string,

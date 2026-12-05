@@ -1,14 +1,3 @@
-"""
-Training pipeline for Livon sentiment analysis (v3).
-
-Benchmarks Indonesian preprocessing (with/without stemming), word + character
-n-gram TF-IDF features, and calibrated linear/logistic classifiers across
-Indonesian SMSA + housing-domain feedback datasets without validation leakage.
-
-Usage:
-    python training/train.py
-"""
-
 import json
 import os
 import sys
@@ -71,7 +60,6 @@ def load_domain_data() -> pd.DataFrame:
 def split_domain_data(
     domain_df: pd.DataFrame,
 ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-    """Splits curated domain examples 70/15/15 stratified with zero leakage."""
     train_df, temp_df = train_test_split(
         domain_df,
         test_size=0.30,
@@ -105,7 +93,6 @@ def find_local_parquet(split: str) -> str | None:
 
 
 def download_smsa_parquets() -> bool:
-    """Downloads kornwtp/smsa-ind-classification parquet splits into ai-service/data/."""
     if os.environ.get("SKIP_HF_DOWNLOAD") == "1":
         return False
 

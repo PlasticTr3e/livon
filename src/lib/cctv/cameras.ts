@@ -9,7 +9,6 @@ export type CctvCamera = {
   source?: string;
 };
 
-// Frontend preview only. Replace these sample locations and sources when real feeds are available.
 export const cctvCameras: CctvCamera[] = [
   {
     id: "cam-01",

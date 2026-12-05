@@ -4,7 +4,6 @@ import { adminFinanceRoute } from "@/services/finance/admin-finance-route";
 
 export const dynamic = "force-dynamic";
 
-/** Detail pembayaran satu tagihan untuk nota. */
 export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ billId: string }> },

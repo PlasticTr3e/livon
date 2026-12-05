@@ -10,7 +10,6 @@ import {
 
 export const dynamic = "force-dynamic";
 
-/** Riwayat IPL yang sudah dibayar, dalam satu periode, opsional per hari. */
 export async function GET(req: NextRequest) {
   return adminFinanceRoute(req, () =>
     getIplPayments(periodDayQuery.parse(searchParamsOf(req))),

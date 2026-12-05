@@ -1,10 +1,3 @@
-"""Interactive terminal demo for Livon Indonesian sentiment analysis.
-
-Supports two backends:
-- Local model inference (requires ai-service runtime dependencies installed)
-- Remote HTTP inference against a running ai-service container (--url / --token)
-"""
-
 import argparse
 import json
 import os

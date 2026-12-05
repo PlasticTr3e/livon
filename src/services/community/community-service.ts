@@ -14,9 +14,6 @@ import type {
   CommunityThreadItemDto,
 } from "./community-types";
 
-/**
- * Formats relative time into a user-friendly label matching the frontend expectations.
- */
 export function formatRelativeTime(date: Date | string): string {
   const targetDate = typeof date === "string" ? new Date(date) : date;
   const now = new Date();
@@ -53,9 +50,6 @@ type UserWithProfiles = {
   agencyProfile?: { agencyName: string } | null;
 };
 
-/**
- * Maps Prisma User with profiles to CommunityAuthorDto.
- */
 function mapCommunityAuthor(user: UserWithProfiles): CommunityAuthorDto {
   const isAgency = user.role === Role.AGENCY;
   const displayName =
@@ -78,9 +72,6 @@ function mapCommunityAuthor(user: UserWithProfiles): CommunityAuthorDto {
   };
 }
 
-/**
- * Retrieves community posts feed with optional text search, pagination, and descending order by createdAt.
- */
 export async function getCommunityPosts(
   query: PostQueryInput,
   currentUserId?: string,

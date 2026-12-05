@@ -122,7 +122,6 @@ export function todayInput() {
   return now.toISOString().slice(0, 10);
 }
 
-/** First and last day (YYYY-MM-DD) of a YYYY-MM period. */
 export function monthBounds(period: string) {
   const [year, month] = period.split("-").map(Number);
   const lastDay = new Date(year, month, 0).getDate();

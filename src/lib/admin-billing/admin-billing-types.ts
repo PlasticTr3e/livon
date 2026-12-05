@@ -1,8 +1,5 @@
-/** Shared types for the admin Billing & Care dashboard (API + UI). */
-
 export type Pagination = { page: number; total: number; totalPages: number };
 
-/** How a resident's bill for a period is classified for the admin. */
 export type IplPaymentCategory =
   | "TEPAT_WAKTU"
   | "TERLAMBAT"
@@ -43,7 +40,7 @@ export type IplOverview = {
     unpaidAmount: number;
     unpaidCount: number;
     overdueCount: number;
-    onTimeRate: number; // 0-100, of paid or past-due bills; excludes unpaid bills not yet due
+    onTimeRate: number;
     residentCount: number;
     unbilledCount: number;
     houseCount: number;
@@ -60,7 +57,7 @@ export type IplPaymentRow = {
   paidAt: string;
   name: string;
   house: string;
-  period: string; // "November 2026"
+  period: string;
   amount: number;
   method: string | null;
   bank: string | null;
@@ -106,7 +103,6 @@ export type AssignIplInput = {
   dueDate: string;
   title?: string;
   items: BillItem[];
-  /** Empty = semua warga terverifikasi. */
   userIds: string[];
 };
 
@@ -138,8 +134,8 @@ export type DonationInRow = {
 };
 
 export type DonationTrendPoint = {
-  period: string; // YYYY-MM
-  label: string; // "Jan"
+  period: string;
+  label: string;
   count: number;
   amount: number;
 };
