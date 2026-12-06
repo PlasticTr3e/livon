@@ -1,6 +1,8 @@
+import { canManage, isDeveloper } from "@/lib/permissions";
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
-import { getAuthUser } from "@/lib/auth";
+import { invalidate } from "@/lib/cache";
+import { getAuthUser, revokeAllUserTokens } from "@/lib/auth";
 import { ok, badRequest, notFound } from "@/lib/api-response";
 import { Role } from "@/generated/prisma/enums";
 
@@ -56,14 +58,13 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const authUser = getAuthUser(req);
-    if (!authUser || authUser.role !== Role.AGENCY) {
+    const authUser = await getAuthUser(req);
+    if (!authUser || !canManage(authUser.role)) {
       return NextResponse.json(
         { success: false, message: "Unauthorized access" },
-        { status: 401 },
+        { status: authUser ? 403 : 401 },
       );
     }
-
     const { id } = await params;
 
     const citizen = await prisma.user.findFirst({
@@ -157,16 +158,21 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const authUser = getAuthUser(req);
-    if (!authUser || authUser.role !== Role.AGENCY) {
+    const authUser = await getAuthUser(req);
+    if (!authUser || !canManage(authUser.role)) {
       return NextResponse.json(
         { success: false, message: "Unauthorized access" },
-        { status: 401 },
+        { status: authUser ? 403 : 401 },
       );
     }
-
     const { id } = await params;
     const body = await req.json();
+    if (body.role === Role.DEVELOPER && !isDeveloper(authUser.role)) {
+      return NextResponse.json(
+        { success: false, message: "Forbidden" },
+        { status: 403 },
+      );
+    }
 
     const existingUser = await prisma.user.findFirst({
       where: { id, role: Role.WARGA, deletedAt: null },
@@ -198,6 +204,8 @@ export async function PUT(
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { passwordHash, ...safeUpdatedData } = updatedUser;
 
+    if (body.role) await revokeAllUserTokens(id);
+    await invalidate("dashboard");
     return ok("Citizen updated successfully", { data: safeUpdatedData });
   } catch (error) {
     console.error("[AGENCY_CITIZEN_PUT]", error);
@@ -248,14 +256,13 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const authUser = getAuthUser(req);
-    if (!authUser || authUser.role !== Role.AGENCY) {
+    const authUser = await getAuthUser(req);
+    if (!authUser || !canManage(authUser.role)) {
       return NextResponse.json(
         { success: false, message: "Unauthorized access" },
-        { status: 401 },
+        { status: authUser ? 403 : 401 },
       );
     }
-
     const { id } = await params;
 
     const existingUser = await prisma.user.findFirst({
@@ -274,6 +281,8 @@ export async function DELETE(
       },
     });
 
+    await revokeAllUserTokens(id);
+    await invalidate("dashboard");
     return ok("Citizen account has been successfully deleted (soft-delete)");
   } catch (error: unknown) {
     console.error("[AGENCY_CITIZEN_DELETE]", error);

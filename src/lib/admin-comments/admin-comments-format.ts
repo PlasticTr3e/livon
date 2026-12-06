@@ -1,3 +1,4 @@
+import { getDisplayLocale } from "@/lib/i18n/display";
 import type {
   AdminCommentApiItem,
   AdminCommentItem,
@@ -13,33 +14,8 @@ import type {
 } from "@/lib/admin-comments/admin-comments-types";
 import { getUserProfileDisplayName } from "@/lib/app-shell/user";
 
-// const POSITIVE_WORDS = [
-//   "bagus",
-//   "setuju",
-//   "mendukung",
-//   "alhamdulillah",
-//   "terima kasih",
-//   "bermanfaat",
-//   "selesai",
-//   "jernih",
-//   "hebat",
-//   "mantap",
-// ];
-
-// const NEGATIVE_WORDS = [
-//   "berbahaya",
-//   "hilang",
-//   "rusak",
-//   "masalah",
-//   "kecewa",
-//   "tidak",
-//   "waste",
-//   "dangerous",
-//   "jelek",
-// ];
-
 export function formatAdminCommentDateTime(dateString: string) {
-  return new Date(dateString).toLocaleString("en-GB", {
+  return new Date(dateString).toLocaleString(getDisplayLocale(), {
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -50,7 +26,7 @@ export function formatAdminCommentDateTime(dateString: string) {
 }
 
 export function formatAdminCommentDate(dateString: string) {
-  return new Date(dateString).toLocaleDateString("en-GB", {
+  return new Date(dateString).toLocaleDateString(getDisplayLocale(), {
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -58,7 +34,7 @@ export function formatAdminCommentDate(dateString: string) {
 }
 
 export function formatAdminCommentTime(dateString: string) {
-  return new Date(dateString).toLocaleTimeString("en-GB", {
+  return new Date(dateString).toLocaleTimeString(getDisplayLocale(), {
     hour: "2-digit",
     minute: "2-digit",
     hour12: false,

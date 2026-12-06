@@ -1,10 +1,14 @@
+import { canManageProjects } from "@/lib/permissions";
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import prisma from "@/lib/prisma";
+import { cached, invalidate } from "@/lib/cache";
 import { ok, created, badRequest, internalError } from "@/lib/api-response";
 import { getAuthUser } from "@/lib/auth";
 import { ProjectStatus, Role } from "@/generated/prisma/enums";
 import { broadcastNotification } from "@/lib/notifications";
+import { PROJECT_ADDRESS_MAX_LENGTH } from "@/lib/project-address";
+import { isSafeMediaUrl } from "@/lib/url-safety";
 
 /**
  * @swagger
@@ -48,18 +52,23 @@ export async function GET(req: NextRequest) {
     const minLng = searchParams.get("minLng");
     const maxLng = searchParams.get("maxLng");
 
-    let projects;
+    const cacheKey =
+      minLat && maxLat && minLng && maxLng
+        ? `list:${minLat}:${maxLat}:${minLng}:${maxLng}`
+        : "list:all";
 
-    if (minLat && maxLat && minLng && maxLng) {
-      projects = await prisma.$queryRaw`
-        SELECT id, title, description, status, latitude, longitude, "budgetTarget", "currentFunding", "estimatedDurationDays", "imageUrls"
+    const projects = await cached("projects", cacheKey, 60, async () => {
+      if (minLat && maxLat && minLng && maxLng) {
+        return prisma.$queryRaw`
+        SELECT id, title, description, status, latitude, longitude, address,
+          "budgetTarget", "currentFunding", "estimatedDurationDays", "imageUrls"
         FROM projects
         WHERE latitude BETWEEN ${parseFloat(minLat)} AND ${parseFloat(maxLat)}
           AND longitude BETWEEN ${parseFloat(minLng)} AND ${parseFloat(maxLng)}
           AND "deletedAt" IS NULL
       `;
-    } else {
-      projects = await prisma.project.findMany({
+      }
+      return prisma.project.findMany({
         where: { deletedAt: null },
         select: {
           id: true,
@@ -72,9 +81,10 @@ export async function GET(req: NextRequest) {
           imageUrls: true,
           latitude: true,
           longitude: true,
+          address: true,
         },
       });
-    }
+    });
 
     return ok("Projects retrieved successfully", { data: projects });
   } catch (error) {
@@ -87,10 +97,15 @@ const createProjectSchema = z.object({
   title: z.string().min(5),
   description: z.string().min(10),
   budgetTarget: z.number().positive(),
-  imageUrls: z.array(z.string()).optional(),
-  documentUrls: z.array(z.string()).optional(),
-  latitude: z.number().optional(),
-  longitude: z.number().optional(),
+  imageUrls: z
+    .array(z.string().trim().refine(isSafeMediaUrl, "Invalid image URL"))
+    .optional(),
+  documentUrls: z
+    .array(z.string().trim().refine(isSafeMediaUrl, "Invalid document URL"))
+    .optional(),
+  latitude: z.number().min(-90).max(90).optional(),
+  longitude: z.number().min(-180).max(180).optional(),
+  address: z.string().trim().max(PROJECT_ADDRESS_MAX_LENGTH).nullish(),
   estimatedDurationDays: z.number().int().positive().optional(),
   categoryId: z.number().int().optional(),
 });
@@ -147,9 +162,15 @@ const createProjectSchema = z.object({
  */
 export async function POST(req: NextRequest) {
   try {
-    const authUser = getAuthUser(req);
-    if (!authUser || authUser.role !== Role.AGENCY) {
-      return badRequest("Forbidden: Only Agencies can create projects");
+    const authUser = await getAuthUser(req);
+    if (!authUser || !canManageProjects(authUser.role)) {
+      return Response.json(
+        {
+          success: false,
+          message: "Forbidden: Only Admins can create projects",
+        },
+        { status: authUser ? 403 : 401 },
+      );
     }
 
     const body = await req.json();
@@ -158,7 +179,6 @@ export async function POST(req: NextRequest) {
       return badRequest("Validation failed", z.treeifyError(result.error));
 
     const data = result.data;
-
     const project = await prisma.project.create({
       data: {
         title: data.title,
@@ -170,19 +190,19 @@ export async function POST(req: NextRequest) {
         documentUrl: data.documentUrls || [],
         latitude: data.latitude,
         longitude: data.longitude,
+        address: data.address || null,
         estimatedDurationDays: data.estimatedDurationDays,
         categoryId: data.categoryId,
         agencyId: authUser.userId,
       },
     });
 
-    if (data.latitude && data.longitude) {
-      await prisma.$executeRawUnsafe(
-        `UPDATE projects SET "locationGeom" = ST_SetSRID(ST_MakePoint($1, $2), 4326) WHERE id = $3`,
-        data.longitude,
-        data.latitude,
-        project.id,
-      );
+    if (data.latitude !== undefined && data.longitude !== undefined) {
+      await prisma.$executeRaw`
+        UPDATE projects
+        SET "locationGeom" = ST_SetSRID(ST_MakePoint(${data.longitude}, ${data.latitude}), 4326)
+        WHERE id = ${project.id}
+      `;
     }
 
     await broadcastNotification({
@@ -193,6 +213,7 @@ export async function POST(req: NextRequest) {
       projectId: project.id,
     });
 
+    await invalidate("projects", "priority", "dashboard");
     return created("Project created successfully", { data: project });
   } catch (error) {
     console.error("POST Project Error:", error);

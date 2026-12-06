@@ -1,5 +1,6 @@
-import { AdminCrowdfundingPageContent } from "@/components/admin-crowdfunding/AdminCrowdfundingPageContent";
+import { redirect } from "next/navigation";
 
+/** Old admin Billing & Care URL; the dashboard now lives at /admin/billing. */
 export default function CrowdfundingMonitorPage() {
-  return <AdminCrowdfundingPageContent />;
+  redirect("/admin/billing");
 }

@@ -1,0 +1,14 @@
+node_modules
+.next
+.git
+.github
+.husky
+.vscode
+.env*
+ai-service
+deploy
+docs
+src/generated
+*.md
+docker-compose*.yml
+Dockerfile

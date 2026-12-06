@@ -1,5 +1,10 @@
-import { CrowdfundingListPageContent } from "@/components/crowdfunding/CrowdfundingListPageContent";
+import type { Metadata } from "next";
+import { PaymentHubPageContent } from "@/components/crowdfunding/PaymentHubPageContent";
 
-export default function CrowdfundingListPage() {
-  return <CrowdfundingListPageContent />;
+export const metadata: Metadata = {
+  description: "Bayar iuran IPL dan berdonasi untuk warga.",
+};
+
+export default function PaymentHubPage() {
+  return <PaymentHubPageContent />;
 }

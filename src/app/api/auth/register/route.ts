@@ -3,14 +3,16 @@ import { z } from "zod";
 import bcrypt from "bcryptjs";
 import prisma from "@/lib/prisma";
 import { created, badRequest, internalError } from "@/lib/api-response";
+import { RATE_LIMITS, getClientIp, rateLimit } from "@/lib/rate-limit";
 import { Role } from "@/generated/prisma/enums";
 import crypto from "crypto";
 import nodemailer from "nodemailer";
 import { broadcastNotification } from "@/lib/notifications";
+import { getAppBaseUrl } from "@/lib/url-safety";
 
 const registerSchema = z.object({
   email: z.email(),
-  password: z.string().min(6),
+  password: z.string().min(1),
   role: z.literal(Role.WARGA),
 
   fullName: z.string().optional(),
@@ -91,6 +93,9 @@ const registerSchema = z.object({
  */
 export async function POST(req: NextRequest) {
   try {
+    const limited = await rateLimit(RATE_LIMITS.register, getClientIp(req));
+    if (limited) return limited;
+
     const body = await req.json();
     const result = registerSchema.safeParse(body);
 
@@ -151,7 +156,7 @@ export async function POST(req: NextRequest) {
 
     if (role === Role.WARGA) {
       await broadcastNotification({
-        recipientRole: Role.AGENCY,
+        recipientRoles: [Role.AGENCY, Role.DEVELOPER],
         title: "Warga Baru Mendaftar",
         type: "NEW_REGISTRATION",
         message: `${profileData.fullName || email} mendaftar dan menunggu verifikasi.`,
@@ -167,7 +172,7 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+    const appUrl = getAppBaseUrl();
     const verificationUrl = `${appUrl}/api/auth/verify?token=${token}`;
 
     try {

@@ -1,15 +1,3 @@
-export type PaymentStep = "confirm" | "success";
-
-export type PaymentProject = {
-  id: string;
-  name: string;
-};
-
-export type PaymentReceipt = {
-  orderId: string;
-  time: string;
-};
-
 export type MidtransResult = {
   status_code: string;
   status_message: string;
@@ -23,6 +11,7 @@ export type MidtransResult = {
 };
 
 export type MidtransSnapOptions = {
+  language?: "id" | "en";
   onSuccess?: (result: MidtransResult) => void;
   onPending?: (result: MidtransResult) => void;
   onError?: (result: MidtransResult) => void;

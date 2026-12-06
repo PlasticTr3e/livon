@@ -1,5 +1,12 @@
 import type { LucideIcon } from "lucide-react";
-import { HandCoins, Map, Newspaper, Settings } from "lucide-react";
+import {
+  Cctv,
+  HandCoins,
+  Map,
+  MessagesSquare,
+  Newspaper,
+  Settings,
+} from "lucide-react";
 
 export type AppNavLink = {
   name: string;
@@ -9,8 +16,10 @@ export type AppNavLink = {
 
 const residentNavLinks: AppNavLink[] = [
   { name: "Map & Projects", href: "/map", icon: Map },
-  { name: "Crowdfunding", href: "/crowdfunding", icon: HandCoins },
+  { name: "Billing & Care", href: "/crowdfunding", icon: HandCoins },
   { name: "News", href: "/news", icon: Newspaper },
+  { name: "Community", href: "/komunitas", icon: MessagesSquare },
+  { name: "CCTV", href: "/cctv", icon: Cctv },
 ];
 
 const agencyNavLinks: AppNavLink[] = [
@@ -19,13 +28,17 @@ const agencyNavLinks: AppNavLink[] = [
 ];
 
 export function getAppNavLinks(userRole: string) {
-  return userRole === "agency" ? agencyNavLinks : residentNavLinks;
+  const r = userRole?.toLowerCase();
+  return r === "agency" || r === "developer"
+    ? agencyNavLinks
+    : residentNavLinks;
 }
 
 export function getHomeHref(userRole: string) {
-  return userRole === "agency" ? "/admin/dashboard" : "/map";
+  const r = userRole?.toLowerCase();
+  return r === "agency" || r === "developer" ? "/admin/dashboard" : "/map";
 }
 
 export function canToggleRouteSidebar(pathname: string) {
-  return pathname === "/map" || pathname === "/profile";
+  return pathname === "/map";
 }

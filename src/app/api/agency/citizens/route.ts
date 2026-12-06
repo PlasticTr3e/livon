@@ -1,7 +1,8 @@
+import { canManage } from "@/lib/permissions";
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { getAuthUser } from "@/lib/auth";
-import { ok, badRequest } from "@/lib/api-response";
+import { ok, internalError } from "@/lib/api-response";
 import { Role } from "@/generated/prisma/enums";
 
 /**
@@ -78,11 +79,18 @@ import { Role } from "@/generated/prisma/enums";
  */
 export async function GET(req: NextRequest) {
   try {
-    const authUser = getAuthUser(req);
-    if (!authUser || authUser.role !== Role.AGENCY) {
+    const authUser = await getAuthUser(req);
+    if (!authUser) {
       return NextResponse.json(
         { success: false, message: "Unauthorized access" },
         { status: 401 },
+      );
+    }
+
+    if (!canManage(authUser.role)) {
+      return NextResponse.json(
+        { success: false, message: "Forbidden: Admin access required" },
+        { status: 403 },
       );
     }
 
@@ -116,6 +124,6 @@ export async function GET(req: NextRequest) {
     return ok("Citizens retrieved successfully", { data: citizens });
   } catch (error: unknown) {
     console.error("[AGENCY_CITIZENS_GET]", error);
-    return badRequest("Failed to retrieve citizens", error);
+    return internalError("Failed to retrieve citizens");
   }
 }

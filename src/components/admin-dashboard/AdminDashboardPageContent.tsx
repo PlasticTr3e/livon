@@ -1,4 +1,5 @@
 "use client";
+import { useLanguage } from "@/context/LanguageContext";
 
 import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
@@ -17,7 +18,6 @@ import {
 import type {
   AdminDashboardMetrics,
   AdminDashboardProject,
-  AdminDashboardSortMode,
   ProjectStatusChartItem,
 } from "@/lib/admin-dashboard/admin-dashboard-types";
 
@@ -45,7 +45,6 @@ const AdminDashboardStatusChart = dynamic(
 
 export function AdminDashboardPageContent() {
   const [isLoading, setIsLoading] = useState(true);
-  const [sortBy, setSortBy] = useState<AdminDashboardSortMode>("viral");
   const [metrics, setMetrics] = useState<AdminDashboardMetrics>(
     EMPTY_DASHBOARD_METRICS,
   );
@@ -88,8 +87,8 @@ export function AdminDashboardPageContent() {
   }, []);
 
   const sortedPriorityProjects = useMemo(
-    () => sortPriorityProjects(priorityProjects, sortBy),
-    [priorityProjects, sortBy],
+    () => sortPriorityProjects(priorityProjects, "sentiment"),
+    [priorityProjects],
   );
   const sentimentChartData = useMemo(
     () => getSentimentChartData(sortedPriorityProjects),
@@ -110,20 +109,18 @@ export function AdminDashboardPageContent() {
         <AdminDashboardStatusChart data={projectStatusData} metrics={metrics} />
       </div>
 
-      <AdminDashboardPriorityProjects
-        projects={sortedPriorityProjects}
-        sortBy={sortBy}
-        onSortChange={setSortBy}
-      />
+      <AdminDashboardPriorityProjects projects={sortedPriorityProjects} />
       <AdminDashboardQuickActions />
     </div>
   );
 }
 
 function DashboardChartLoading({ label }: { label: string }) {
+  const { t: translateUi } = useLanguage();
+
   return (
     <LoadingState
-      label={label}
+      label={translateUi(label)}
       variant="panel"
       className="min-h-[350px] border border-gray-200 bg-white dark:border-gray-800 dark:bg-[#1F2937]"
     />

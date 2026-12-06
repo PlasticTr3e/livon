@@ -1,9 +1,33 @@
+import { canManageProjects } from "@/lib/permissions";
 import { NextRequest } from "next/server";
+import { z } from "zod";
 import prisma from "@/lib/prisma";
+import { cached, invalidate } from "@/lib/cache";
 import { ok, internalError, notFound, badRequest } from "@/lib/api-response";
 import { getAuthUser } from "@/lib/auth";
-import { Role } from "@/generated/prisma/enums";
 import { Prisma } from "@/generated/prisma/client";
+import { PROJECT_ADDRESS_MAX_LENGTH } from "@/lib/project-address";
+import { isSafeMediaUrl } from "@/lib/url-safety";
+
+const updateProjectSchema = z.object({
+  status: z.enum(["USULAN", "DISETUJUI", "BERJALAN", "SELESAI"]).optional(),
+  notes: z.string().trim().max(2000).optional(),
+  documentUrl: z
+    .array(z.string().trim().refine(isSafeMediaUrl, "Invalid document URL"))
+    .optional(),
+  title: z.string().trim().min(1).optional(),
+  description: z.string().trim().min(1).optional(),
+  budgetTarget: z.number().positive().optional(),
+  latitude: z.number().min(-90).max(90).optional(),
+  longitude: z.number().min(-180).max(180).optional(),
+  address: z.string().trim().max(PROJECT_ADDRESS_MAX_LENGTH).nullish(),
+  estimatedDurationDays: z.number().int().positive().optional(),
+  categoryId: z.number().int().optional(),
+  startDate: z.coerce.date().nullish(),
+  imageUrls: z
+    .array(z.string().trim().refine(isSafeMediaUrl, "Invalid image URL"))
+    .optional(),
+});
 
 /**
  * @swagger
@@ -34,25 +58,27 @@ export async function GET(
   try {
     const { id } = await params;
 
-    const project = await prisma.project.findUnique({
-      where: { id, deletedAt: null },
-      include: {
-        category: true,
-        agency: {
-          select: {
-            agencyProfile: {
-              select: { agencyName: true, isVerified: true },
+    const project = await cached("projects", `detail:${id}`, 300, () =>
+      prisma.project.findUnique({
+        where: { id, deletedAt: null },
+        include: {
+          category: true,
+          agency: {
+            select: {
+              agencyProfile: {
+                select: { agencyName: true, isVerified: true },
+              },
             },
           },
+          updates: {
+            orderBy: { createdAt: "desc" },
+          },
+          _count: {
+            select: { votes: true, comments: true },
+          },
         },
-        updates: {
-          orderBy: { createdAt: "desc" },
-        },
-        _count: {
-          select: { votes: true, comments: true },
-        },
-      },
-    });
+      }),
+    );
 
     if (!project) return notFound("Project not found");
 
@@ -110,13 +136,20 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const authUser = getAuthUser(req);
-    if (!authUser || authUser.role !== Role.AGENCY) {
-      return badRequest("Forbidden: Only Agencies update project");
+    const authUser = await getAuthUser(req);
+    if (!authUser || !canManageProjects(authUser.role)) {
+      return Response.json(
+        { success: false, message: "Forbidden: Only Admins update project" },
+        { status: authUser ? 403 : 401 },
+      );
     }
 
     const { id } = await params;
-    const body = await req.json();
+    const validation = updateProjectSchema.safeParse(await req.json());
+    if (!validation.success) {
+      return badRequest("Validation failed", z.treeifyError(validation.error));
+    }
+
     const {
       status,
       notes,
@@ -126,32 +159,27 @@ export async function PATCH(
       budgetTarget,
       latitude,
       longitude,
+      address,
       estimatedDurationDays,
       categoryId,
       startDate,
       imageUrls,
-    } = body;
+    } = validation.data;
 
     const updateData: Record<string, unknown> = {};
 
-    if (status) {
-      const validStatuses = ["USULAN", "DISETUJUI", "BERJALAN", "SELESAI"];
-      if (!validStatuses.includes(status)) {
-        return badRequest("Invalid status provided");
-      }
-      updateData.status = status;
-    }
+    if (status) updateData.status = status;
 
     if (title) updateData.title = title;
     if (description) updateData.description = description;
     if (budgetTarget !== undefined) updateData.budgetTarget = budgetTarget;
     if (latitude !== undefined) updateData.latitude = latitude;
     if (longitude !== undefined) updateData.longitude = longitude;
+    if (address !== undefined) updateData.address = address || null;
     if (estimatedDurationDays !== undefined)
       updateData.estimatedDurationDays = estimatedDurationDays;
     if (categoryId !== undefined) updateData.categoryId = categoryId;
-    if (startDate !== undefined)
-      updateData.startDate = startDate ? new Date(startDate) : null;
+    if (startDate !== undefined) updateData.startDate = startDate;
     if (imageUrls !== undefined) updateData.imageUrls = imageUrls;
     if (documentUrl !== undefined) updateData.documentUrl = documentUrl;
 
@@ -161,23 +189,18 @@ export async function PATCH(
 
     const existingProject = await prisma.project.findUnique({ where: { id } });
     if (!existingProject) return notFound("Project not found");
-    if (existingProject.agencyId !== authUser.userId) {
-      return badRequest("Forbidden: You do not own this project");
-    }
 
     const project = await prisma.project.update({
       where: { id },
       data: updateData,
     });
 
-    // Update spatial location if coordinates provided
     if (latitude !== undefined && longitude !== undefined) {
-      await prisma.$executeRawUnsafe(
-        `UPDATE projects SET "locationGeom" = ST_SetSRID(ST_MakePoint($1, $2), 4326) WHERE id = $3`,
-        longitude,
-        latitude,
-        id,
-      );
+      await prisma.$executeRaw`
+        UPDATE projects
+        SET "locationGeom" = ST_SetSRID(ST_MakePoint(${longitude}, ${latitude}), 4326)
+        WHERE id = ${id}
+      `;
     }
 
     // Record activity if status changes
@@ -194,6 +217,7 @@ export async function PATCH(
       });
     }
 
+    await invalidate("projects", "priority", "dashboard");
     return ok("Project updated successfully", { data: project });
   } catch (error: unknown) {
     console.error("PATCH Project Error:", error);
@@ -233,18 +257,18 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const authUser = getAuthUser(req);
-    if (!authUser || authUser.role !== Role.AGENCY) {
-      return badRequest("Forbidden: Only Agencies delete projects");
+    const authUser = await getAuthUser(req);
+    if (!authUser || !canManageProjects(authUser.role)) {
+      return Response.json(
+        { success: false, message: "Forbidden: Only Admins delete projects" },
+        { status: authUser ? 403 : 401 },
+      );
     }
 
     const { id } = await params;
 
     const existingProject = await prisma.project.findUnique({ where: { id } });
     if (!existingProject) return notFound("Project not found");
-    if (existingProject.agencyId !== authUser.userId) {
-      return badRequest("Forbidden: You do not own this project");
-    }
 
     const project = await prisma.project.update({
       where: { id },
@@ -252,6 +276,7 @@ export async function DELETE(
         deletedAt: new Date(),
       },
     });
+    await invalidate("projects", "priority", "dashboard");
     return ok("Project soft deleted successfully", { data: project });
   } catch (error) {
     if (

@@ -13,7 +13,7 @@ export async function getAdminUsersPageData(
   const users = await prisma.user.findMany({
     where: {
       role: {
-        in: [Role.WARGA, Role.AGENCY],
+        in: [Role.WARGA, Role.AGENCY, Role.DEVELOPER],
       },
     },
     select: {

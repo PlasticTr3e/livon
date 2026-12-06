@@ -1,3 +1,4 @@
+import { canManage } from "@/lib/permissions";
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import bcrypt from "bcryptjs";
@@ -25,7 +26,7 @@ import { Role } from "@/generated/prisma/enums";
  */
 export async function GET(req: NextRequest) {
   try {
-    const authUser = getAuthUser(req);
+    const authUser = await getAuthUser(req);
     if (!authUser) return badRequest("Unauthorized: Invalid or missing token");
 
     const user = await prisma.user.findUnique({
@@ -99,7 +100,7 @@ const updateProfileSchema = z.object({
  */
 export async function PUT(req: NextRequest) {
   try {
-    const authUser = getAuthUser(req);
+    const authUser = await getAuthUser(req);
     if (!authUser) return badRequest("Unauthorized: Invalid or missing token");
 
     const body = await req.json();
@@ -161,7 +162,7 @@ export async function PUT(req: NextRequest) {
           houseNumber: data.houseNumber,
         },
       });
-    } else if (authUser.role === Role.AGENCY) {
+    } else if (canManage(authUser.role)) {
       updatableData = await prisma.agencyProfile.update({
         where: { userId: authUser.userId },
         data: {

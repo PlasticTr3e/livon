@@ -12,6 +12,7 @@
 
 # testing
 /coverage
+/tmp/
 
 # next.js
 /.next/
@@ -24,6 +25,8 @@
 .DS_Store
 *.pem
 .agents/
+/.claude/
+/anti-slop/
 skills-lock.json
 
 # debug
@@ -32,8 +35,11 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
+# env files
 .env*
+!.env.example
+!.env.production.example
+!.env.vercel.example
 .venv
 
 # vercel
@@ -49,5 +55,7 @@ next-env.d.ts
 /ai-service/.venv/
 /ai-service/data/*.parquet
 /ai-service/data/*.csv
+/ai-service/smsa-ind-classification/data/*.parquet
 /ai-service/.env
-/ai-service/requirements.txt
+__pycache__/
+*.py[cod]

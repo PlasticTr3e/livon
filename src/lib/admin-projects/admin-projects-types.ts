@@ -9,8 +9,9 @@ export type AdminProjectSummary = {
   name: string;
   status: AdminProjectStatus;
   budget: string;
-  votes: number;
   date: string;
+  createdAt?: string;
+  budgetTarget?: number | string | null;
   category: string;
 };
 

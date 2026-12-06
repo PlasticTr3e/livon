@@ -1,3 +1,4 @@
+import { canManage } from "@/lib/permissions";
 import { NextRequest } from "next/server";
 import prisma from "@/lib/prisma";
 import { ok, internalError } from "@/lib/api-response";
@@ -22,9 +23,8 @@ import { getAuthUser } from "@/lib/auth";
  */
 export async function GET(req: NextRequest) {
   try {
-    // Check if user is admin (AGENCY role)
     const user = await getAuthUser(req);
-    if (!user || user.role !== "AGENCY") {
+    if (!user || !canManage(user.role)) {
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
         status: 401,
         headers: { "Content-Type": "application/json" },

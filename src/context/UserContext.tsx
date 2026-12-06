@@ -7,8 +7,9 @@ import React, {
   useState,
   ReactNode,
 } from "react";
+import { logoutSession } from "@/lib/auth-client";
 
-export type UserRole = "resident" | "agency";
+export type UserRole = "resident" | "agency" | "developer";
 
 type ApiUserProfile = {
   email?: string | null;
@@ -36,9 +37,8 @@ const UserContext = createContext<UserContextType | undefined>(undefined);
 
 export function normalizeUserRole(role?: string | null): UserRole {
   const normalized = role?.toUpperCase();
-  return normalized === "WARGA" || normalized === "RESIDENT"
-    ? "resident"
-    : "agency";
+  if (normalized === "DEVELOPER") return "developer";
+  return normalized === "AGENCY" ? "agency" : "resident";
 }
 
 function getDisplayName(user: ApiUserProfile) {
@@ -65,6 +65,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
       const defaultNames: Record<UserRole, string> = {
         resident: "Resident",
         agency: "Agency",
+        developer: "Developer",
       };
       setUserName(defaultNames[nextRole]);
     }
@@ -108,7 +109,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
   }, [login]);
 
   const logout = () => {
-    localStorage.removeItem("livon-token");
+    void logoutSession();
     setIsAuthenticated(false);
     setUserRole("resident");
     setUserName("User");

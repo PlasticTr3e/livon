@@ -1,10 +1,12 @@
 import {
+  Cctv,
   BarChart2,
   DollarSign,
   FolderKanban,
   HandCoins,
   Map,
   MessageSquare,
+  MessagesSquare,
   Newspaper,
   Settings,
   Users,
@@ -21,7 +23,7 @@ export type AdminNavigationLink = {
 export const adminSidebarLinks: AdminNavigationLink[] = [
   { name: "Dashboard", href: "/admin/dashboard", icon: BarChart2 },
   { name: "Projects", href: "/admin/projects", icon: FolderKanban },
-  { name: "Crowdfunding", href: "/admin/crowdfunding", icon: DollarSign },
+  { name: "Billing & Care", href: "/admin/billing", icon: DollarSign },
   { name: "Comments", href: "/admin/comments", icon: MessageSquare },
   { name: "News", href: "/admin/news", icon: Newspaper },
   { name: "Users", href: "/admin/users", icon: Users },
@@ -36,12 +38,19 @@ export const adminTopNavigationLinks: AdminNavigationLink[] = [
   },
   { name: "Map & Projects", href: "/map", icon: Map, matchPrefix: "/map" },
   {
-    name: "Crowdfunding",
+    name: "Billing & Care",
     href: "/crowdfunding",
     icon: HandCoins,
     matchPrefix: "/crowdfunding",
   },
   { name: "News", href: "/news", icon: Newspaper, matchPrefix: "/news" },
+  {
+    name: "Community",
+    href: "/komunitas",
+    icon: MessagesSquare,
+    matchPrefix: "/komunitas",
+  },
+  { name: "CCTV", href: "/cctv", icon: Cctv, matchPrefix: "/cctv" },
 ];
 
 export function isAdminTopNavigationActive(
