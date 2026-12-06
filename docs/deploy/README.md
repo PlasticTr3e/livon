@@ -1,5 +1,7 @@
 # Production deployment
 
+> Deploying to Vercel instead of a Docker VPS? See [vercel.md](vercel.md).
+
 One VPS running `docker-compose.prod.yml`:
 
 | Service | Role | Exposed |

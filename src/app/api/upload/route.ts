@@ -6,7 +6,9 @@ import { detectFileType, newUploadKey, putObject } from "@/lib/storage";
 
 export const dynamic = "force-dynamic";
 
-const MAX_UPLOAD_BYTES = Number(process.env.MAX_UPLOAD_MB || 10) * 1024 * 1024;
+const defaultMaxUploadMb = process.env.VERCEL === "1" ? 4 : 10;
+const MAX_UPLOAD_BYTES =
+  Number(process.env.MAX_UPLOAD_MB || defaultMaxUploadMb) * 1024 * 1024;
 
 /**
  * @swagger
