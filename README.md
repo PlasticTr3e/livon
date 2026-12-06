@@ -14,4 +14,5 @@ The AI service is optional locally. Without it, comment sentiment falls back to 
 
 ### Production
 
-See [docs/deploy/README.md](docs/deploy/README.md).
+- Self-hosted Docker / VPS: [docs/deploy/README.md](docs/deploy/README.md)
+- Vercel + managed services: [docs/deploy/vercel.md](docs/deploy/vercel.md)

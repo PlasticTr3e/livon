@@ -11,11 +11,14 @@ const globalForStorage = global as unknown as { s3?: S3Client };
 
 function getClient() {
   if (!globalForStorage.s3) {
+    const endpoint =
+      process.env.S3_ENDPOINT ||
+      (process.env.VERCEL === "1" ? undefined : "http://localhost:9000");
     globalForStorage.s3 = new S3Client({
-      endpoint: process.env.S3_ENDPOINT || "http://localhost:9000",
+      ...(endpoint ? { endpoint } : {}),
       region: process.env.S3_REGION || "us-east-1",
-      // MinIO serves buckets by path, not by subdomain.
-      forcePathStyle: true,
+      // MinIO/R2/Supabase S3 serve buckets by path by default; AWS S3 can set S3_FORCE_PATH_STYLE=false.
+      forcePathStyle: process.env.S3_FORCE_PATH_STYLE !== "false",
       credentials: {
         accessKeyId: process.env.S3_ACCESS_KEY || "",
         secretAccessKey: process.env.S3_SECRET_KEY || "",
