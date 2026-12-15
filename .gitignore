@@ -58,3 +58,11 @@ next-env.d.ts
 /ai-service/.env
 __pycache__/
 *.py[cod]
+
+# Playwright
+node_modules/
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+/playwright/.auth/
