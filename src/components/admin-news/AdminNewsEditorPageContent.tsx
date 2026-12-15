@@ -1,5 +1,4 @@
 "use client";
-import { useLanguage } from "@/context/LanguageContext";
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -8,6 +7,7 @@ import { ArrowLeft, FileText, ImageIcon } from "lucide-react";
 import { Button, Card } from "@/components/ui/primitives";
 import { LoadingState } from "@/components/shared/LoadingState";
 import { useToast } from "@/components/shared/AppToaster";
+import { useLanguage } from "@/context/LanguageContext";
 import {
   createAdminNews,
   fetchAdminNewsItem,
@@ -20,27 +20,19 @@ import {
 import { uploadAdminNewsImage } from "@/lib/admin-news/admin-news-upload";
 import { AdminNewsImageDropzone } from "./AdminNewsImageDropzone";
 
-type AdminNewsEditorMode = "create" | "edit";
-
 type AdminNewsEditorPageContentProps = {
-  mode: AdminNewsEditorMode;
+  mode: "create" | "edit";
   newsId?: string;
 };
 
-type AdminNewsEditorForm = {
-  title: string;
-  hook: string;
-  content: string;
-  thumbnailUrl: string;
-};
-
-const emptyForm: AdminNewsEditorForm = {
+const emptyForm = {
   title: "",
   hook: "",
   content: "",
   thumbnailUrl: "",
 };
 
+// Form add dan edit berita
 export function AdminNewsEditorPageContent({
   mode,
   newsId,
@@ -51,27 +43,26 @@ export function AdminNewsEditorPageContent({
   const toast = useToast();
   const isCreate = mode === "create";
 
-  const [formData, setFormData] = useState<AdminNewsEditorForm>(emptyForm);
+  const [formData, setFormData] = useState(emptyForm);
   const [thumbnailFile, setThumbnailFile] = useState<File | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [isLoading, setIsLoading] = useState(!isCreate);
   const [isSaving, setIsSaving] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
 
+  // Isi form pas mode edit
   useEffect(() => {
     if (isCreate || !newsId) return;
     const editingNewsId = newsId;
 
+    // Fetch detail berita
     async function loadNews() {
       try {
         setIsLoading(true);
         const news = await fetchAdminNewsItem(editingNewsId);
-        const articleContent = splitAdminNewsContent(news.content);
-
         setFormData({
+          ...splitAdminNewsContent(news.content),
           title: news.title || "",
-          hook: articleContent.hook,
-          content: articleContent.content,
           thumbnailUrl: news.thumbnailUrl || "",
         });
       } catch (error) {
@@ -87,41 +78,47 @@ export function AdminNewsEditorPageContent({
     loadNews();
   }, [isCreate, newsId, toast]);
 
+  // Preview thumbnail baru kalau ada
   const thumbnailPreviewUrl = useMemo(() => {
     if (thumbnailFile) return URL.createObjectURL(thumbnailFile);
     return formData.thumbnailUrl;
   }, [formData.thumbnailUrl, thumbnailFile]);
 
+  // Bersihin URL preview lama
   useEffect(() => {
     if (!thumbnailFile || !thumbnailPreviewUrl) return;
     return () => URL.revokeObjectURL(thumbnailPreviewUrl);
   }, [thumbnailFile, thumbnailPreviewUrl]);
 
-  function updateFormData(field: keyof AdminNewsEditorForm, value: string) {
+  // Update field yang lagi diedit
+  function updateFormData(field: keyof typeof emptyForm, value: string) {
     setFormData((currentFormData) => ({
       ...currentFormData,
       [field]: value,
     }));
   }
 
+  // Highlight area pas file di-drag
   function handleDragOver(event: React.DragEvent) {
     event.preventDefault();
     setIsDragging(true);
   }
 
+  // Matikan highlight pas keluar area
   function handleDragLeave(event: React.DragEvent) {
     event.preventDefault();
     setIsDragging(false);
   }
 
+  // Ambil file pertama yang di-drop
   function handleDrop(event: React.DragEvent) {
     event.preventDefault();
     setIsDragging(false);
-    if (event.dataTransfer.files?.[0]) {
-      setThumbnailFile(event.dataTransfer.files[0]);
-    }
+    const file = event.dataTransfer.files?.[0];
+    if (file) setThumbnailFile(file);
   }
 
+  // Cek field wajib sebelum save
   function validateForm() {
     if (formData.title.trim().length < 5) {
       return "News name must be at least 5 characters.";
@@ -135,6 +132,7 @@ export function AdminNewsEditorPageContent({
     return null;
   }
 
+  // Upload thumbnail kalau ada, terus save berita
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
 
@@ -252,6 +250,7 @@ export function AdminNewsEditorPageContent({
               </h2>
             </div>
 
+            {/* Update judul */}
             <AdminNewsEditorField
               id="news-title"
               label={translateUi("News Name")}
@@ -260,7 +259,8 @@ export function AdminNewsEditorPageContent({
               onChange={(value) => updateFormData("title", value)}
             />
 
-            <AdminNewsEditorTextarea
+            {/* Update hook */}
+            <AdminNewsEditorField
               id="news-hook"
               label={translateUi("Hook Sentence")}
               value={formData.hook}
@@ -271,7 +271,8 @@ export function AdminNewsEditorPageContent({
               onChange={(value) => updateFormData("hook", value)}
             />
 
-            <AdminNewsEditorTextarea
+            {/* Update isi berita */}
+            <AdminNewsEditorField
               id="news-content"
               label={translateUi("Content")}
               value={formData.content}
@@ -314,41 +315,8 @@ export function AdminNewsEditorPageContent({
   );
 }
 
+// Pakai textarea kalau ada rows
 function AdminNewsEditorField({
-  id,
-  label,
-  onChange,
-  placeholder,
-  value,
-}: {
-  id: string;
-  label: string;
-  onChange: (value: string) => void;
-  placeholder: string;
-  value: string;
-}) {
-  const { t: translateUi } = useLanguage();
-
-  return (
-    <div className="space-y-2">
-      <label
-        htmlFor={id}
-        className="block text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-slate-400"
-      >
-        {translateUi(label)}
-      </label>
-      <input
-        id={id}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        placeholder={placeholder}
-        className="h-12 w-full rounded-xl border border-gray-200 bg-white px-4 text-sm text-gray-900 outline-none transition focus:border-green-400 focus:ring-2 focus:ring-green-400 dark:border-slate-700 dark:bg-[#0B1120] dark:text-white"
-      />
-    </div>
-  );
-}
-
-function AdminNewsEditorTextarea({
   id,
   label,
   onChange,
@@ -358,12 +326,22 @@ function AdminNewsEditorTextarea({
 }: {
   id: string;
   label: string;
+  // Callback pas isi input berubah
   onChange: (value: string) => void;
   placeholder: string;
-  rows: number;
+  rows?: number;
   value: string;
 }) {
   const { t: translateUi } = useLanguage();
+  const fieldProps = {
+    id,
+    value,
+    placeholder,
+    // Kirim isi input ke form
+    onChange: (
+      event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
+    ) => onChange(event.target.value),
+  };
 
   return (
     <div className="space-y-2">
@@ -373,14 +351,18 @@ function AdminNewsEditorTextarea({
       >
         {translateUi(label)}
       </label>
-      <textarea
-        id={id}
-        value={value}
-        rows={rows}
-        onChange={(event) => onChange(event.target.value)}
-        placeholder={placeholder}
-        className="w-full resize-none rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm leading-relaxed text-gray-900 outline-none transition focus:border-green-400 focus:ring-2 focus:ring-green-400 dark:border-slate-700 dark:bg-[#0B1120] dark:text-white"
-      />
+      {rows === undefined ? (
+        <input
+          {...fieldProps}
+          className="h-12 w-full rounded-xl border border-gray-200 bg-white px-4 text-sm text-gray-900 outline-none transition focus:border-green-400 focus:ring-2 focus:ring-green-400 dark:border-slate-700 dark:bg-[#0B1120] dark:text-white"
+        />
+      ) : (
+        <textarea
+          {...fieldProps}
+          rows={rows}
+          className="w-full resize-none rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm leading-relaxed text-gray-900 outline-none transition focus:border-green-400 focus:ring-2 focus:ring-green-400 dark:border-slate-700 dark:bg-[#0B1120] dark:text-white"
+        />
+      )}
     </div>
   );
 }
