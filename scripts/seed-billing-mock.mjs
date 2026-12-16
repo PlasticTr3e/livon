@@ -26,7 +26,7 @@ const args = process.argv.slice(2);
 const clean = args.includes("--clean");
 const emailIndex = args.indexOf("--email");
 const onlyEmail = emailIndex >= 0 ? args[emailIndex + 1] : null;
-if (emailIndex >= 0 && (!onlyEmail || onlyEmail.startsWith("--")))
+if (emailIndex >= 0 && (!onlyEmail || onlyEmail.startsWith("--"))) 
   throw new Error("--email membutuhkan alamat akun warga.");
 const stateIndex = args.indexOf("--state");
 const iplState = stateIndex >= 0 ? args[stateIndex + 1] : "unpaid";
