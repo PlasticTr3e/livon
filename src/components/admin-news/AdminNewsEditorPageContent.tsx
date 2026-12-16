@@ -10,7 +10,8 @@ import { useToast } from "@/components/shared/AppToaster";
 import { useLanguage } from "@/context/LanguageContext";
 import {
   createAdminNews,
-  fetchAdminNewsItem,
+  // UAS: Tambahin API untuk delete
+  deleteAdminNews,
   updateAdminNews,
 } from "@/lib/admin-news/admin-news-api";
 import {
@@ -50,33 +51,60 @@ export function AdminNewsEditorPageContent({
   const [isSaving, setIsSaving] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
 
+  // UAS: Fetch detail dan cek 404
+  const [loadError, setLoadError] = useState("");
+
   // Isi form pas mode edit
   useEffect(() => {
     if (isCreate || !newsId) return;
-    const editingNewsId = newsId;
+    const controller = new AbortController();
+    const { signal } = controller;
+    const url = `/api/news/${encodeURIComponent(newsId)}`;
 
-    // Fetch detail berita
     async function loadNews() {
+      setIsLoading(true);
+      setLoadError("");
+
       try {
-        setIsLoading(true);
-        const news = await fetchAdminNewsItem(editingNewsId);
+        const response = await fetch(url, { signal, cache: "no-store" });
+        if (!response.ok && response.status !== 404) throw new Error();
+
+        const { data: news } = response.ok ? await response.json() : {};
+        if (signal.aborted) return;
+        if (!news) return setLoadError("Berita tidak ditemukan.");
+
         setFormData({
           ...splitAdminNewsContent(news.content),
           title: news.title || "",
           thumbnailUrl: news.thumbnailUrl || "",
         });
-      } catch (error) {
-        toast.error(
-          "News failed to load",
-          error instanceof Error ? error.message : "Please try again.",
-        );
+      } catch {
+        if (!signal.aborted) setLoadError("Gagal memuat berita.");
       } finally {
-        setIsLoading(false);
+        if (!signal.aborted) setIsLoading(false);
       }
     }
 
     loadNews();
-  }, [isCreate, newsId, toast]);
+    return () => controller.abort();
+  }, [isCreate, newsId]);
+
+  // UAS: Hapus berita, terus balik ke daftar
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  async function handleDelete() {
+    if (!newsId || isDeleting || isSaving) return;
+    setIsDeleting(true);
+    try {
+      await deleteAdminNews(newsId);
+      router.replace("/admin/news");
+    } catch {
+      document.querySelector<HTMLDialogElement>("#delete-news-dialog")?.close();
+      toast.error("Delete failed", "Please try again.");
+    } finally {
+      setIsDeleting(false);
+    }
+  }
 
   // Preview thumbnail baru kalau ada
   const thumbnailPreviewUrl = useMemo(() => {
@@ -196,6 +224,15 @@ export function AdminNewsEditorPageContent({
     );
   }
 
+  // UAS: Tampil pesan kalau berita gagal dimuat atau nggak ketemu
+  if (loadError) {
+    return (
+      <p className="p-4" role="status">
+        {loadError}
+      </p>
+    );
+  }
+
   const submitLabel = isSaving
     ? "Saving..."
     : isCreate
@@ -235,6 +272,44 @@ export function AdminNewsEditorPageContent({
             {submitLabel}
           </Button>
         </div>
+
+        {/* UAS: Button hapus baru + dialog konfirmasi hapus */}
+        {!isCreate && (
+          <>
+            <Button
+              type="button"
+              onClick={() =>
+                document
+                  .querySelector<HTMLDialogElement>("#delete-news-dialog")
+                  ?.showModal()
+              }
+            >
+              Hapus Berita
+            </Button>
+            <dialog
+              id="delete-news-dialog"
+              aria-label="Hapus berita"
+              className="m-auto p-4"
+              onCancel={(event) => {
+                if (isDeleting) event.preventDefault();
+              }}
+            >
+              <form method="dialog">
+                <p>Hapus berita ini?</p>
+                <Button type="submit" variant="outline" disabled={isDeleting}>
+                  Batal
+                </Button>
+                <Button
+                  type="button"
+                  onClick={handleDelete}
+                  disabled={isDeleting}
+                >
+                  {isDeleting ? "Menghapus..." : "Ya, hapus"}
+                </Button>
+              </form>
+            </dialog>
+          </>
+        )}
 
         <form
           id="admin-news-editor-form"
