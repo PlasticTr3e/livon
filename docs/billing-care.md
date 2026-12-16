@@ -105,3 +105,45 @@ Menu "Billing & Care" di sidebar admin (khusus AGENCY). Semua data dari database
 - **Kantong donasi**: total kas, donasi bulan ini, total terkumpul, sudah disalurkan; riwayat uang masuk/keluar dengan filter tanggal; form tarik dana (kebutuhan + detail wajib) memakai `POST /api/finance/transactions` dengan cek saldo terkunci, lalu tampil di "Uang keluar" warga.
 
 Migration `20261120000000_billing_admin_details` menambah `resident_bills.items`, `payment_orders.paymentBank`, dan `payment_orders.gatewayTransactionId` (idempoten). Settlement Midtrans kini menyimpan bank/penerbit dan `transaction_id`. Setelah `prisma generate`, restart dev server karena client Prisma disimpan di `globalThis`.
+
+## Playwright untuk IPL dan donasi
+
+`e2e/IPL.spec.ts` mencakup IPL-01 sampai IPL-13. `e2e/donation.spec.ts` mencakup DON-01 sampai DON-10. Kasus status pembayaran dijalankan satu per status agar kegagalan bisa dilacak ke transaksi masing-masing. Jalankan kedua file pada satu worker karena beberapa kasus membandingkan perubahan saldo kas bersama.
+
+```powershell
+npx playwright test e2e/IPL.spec.ts e2e/donation.spec.ts --project=chromium --workers=1
+```
+
+Isi akun `E2E_RESIDENT_*`, `E2E_RESIDENT_B_*`, dan `E2E_ADMIN_*` dengan warga A, warga B, dan pengurus pada database uji. Gunakan dua warga terverifikasi yang berbeda rumah. `E2E_RESIDENT_EMPTY_*` dipakai khusus untuk warga tanpa tagihan. Tambahkan data berikut pada database lokal yang bisa direset.
+
+| Variabel | Data yang dibutuhkan |
+| --- | --- |
+| `E2E_BASE_URL` | Alamat aplikasi lokal yang terhubung ke database uji |
+| `E2E_IPL_TEST_START_PERIOD` | Awal blok 13 bulan kosong berurutan dalam format `YYYY-MM`. Tiap kasus penerbitan punya periode sendiri |
+| `E2E_IPL_ACTIVE_BILL_ID` | ID tagihan warga A yang belum dibayar dan jatuh temponya masih di masa depan |
+| `E2E_IPL_OVERDUE_BILL_ID` | ID tagihan fokus warga B yang belum dibayar dan sudah lewat jatuh tempo |
+| `E2E_IPL_DASHBOARD_PERIOD` | Periode dengan data tagihan untuk perbandingan ringkasan, grafik, dan filter admin |
+| `E2E_IPL_MANUAL_PROOF_URL` | URL bukti transfer fixture yang diterima endpoint pengajuan manual |
+| `E2E_DONATION_DAY` | Hari dengan pemasukan dan pengeluaran donasi dalam format `YYYY-MM-DD`. Siapkan juga saldo positif |
+
+Aktifkan `E2E_ALLOW_MUTATIONS=true` dan `E2E_FINANCE_TEST_DB=true` hanya untuk database uji lokal. Penerbitan tagihan, penarikan, dan settlement meninggalkan data pada database tersebut. Reset fixture atau siapkan periode kosong baru sebelum mengulangi suite.
+
+Kasus gateway menggunakan simulator lokal dengan respons status deterministik. Di terminal pertama, jalankan simulator.
+
+```powershell
+$env:E2E_FINANCE_SANDBOX_URL = "http://127.0.0.1:3059"
+node e2e/finance-sandbox.mjs
+```
+
+Di terminal kedua, arahkan `DATABASE_URL` ke database uji lokal sebelum menyalakan aplikasi dengan preload simulator.
+
+```powershell
+$env:E2E_FINANCE_SANDBOX_URL = "http://127.0.0.1:3059"
+$env:MIDTRANS_IS_PRODUCTION = "false"
+$env:MIDTRANS_SERVER_KEY = "livon-e2e-fixture-server"
+$env:MIDTRANS_CLIENT_KEY = "livon-e2e-fixture-client"
+$env:NODE_OPTIONS = '--import="./e2e/finance-sandbox.mjs"'
+npm run dev -- --port 3058 --hostname 127.0.0.1
+```
+
+Gunakan `E2E_BASE_URL=http://127.0.0.1:3058` dan `E2E_FINANCE_SANDBOX_URL=http://127.0.0.1:3059` di terminal yang menjalankan Playwright. Simulator memakai kunci fixture dan menggantikan API Midtrans sandbox. Aplikasi tetap memproses webhook, status pembayaran, dan pencatatan kas melalui endpoint normalnya.
