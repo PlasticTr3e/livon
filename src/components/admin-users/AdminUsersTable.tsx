@@ -36,9 +36,9 @@ export const AdminUsersTable = memo(function AdminUsersTable({
   onChange,
 }: AdminUsersTableProps) {
   return (
-    <div className="-mx-5 overflow-x-auto">
-      <table className="w-full min-w-[640px] border-collapse text-left">
-        <thead>
+    <div className="-mx-4 overflow-x-auto sm:-mx-5">
+      <table className="w-full border-collapse text-left sm:min-w-[640px]">
+        <thead className="hidden sm:table-header-group">
           <tr className="border-b border-gray-50 text-[10px] font-semibold uppercase tracking-widest text-gray-400 dark:border-gray-800 dark:text-white">
             <th className="px-8 py-4">
               <UiText>User Details</UiText>
@@ -122,25 +122,25 @@ const AdminUsersTableRow = memo(function AdminUsersTableRow({
   }, [blockState, toast, onChange]);
 
   return (
-    <tr className="group transition-colors hover:bg-green-50/50 dark:hover:bg-green-900/20">
-      <td className="px-8 py-6">
-        <div className="flex items-center gap-3">
+    <tr className="group flex flex-wrap items-center gap-3 px-4 py-4 transition-colors hover:bg-green-50/50 dark:hover:bg-green-900/20 sm:table-row sm:p-0">
+      <td className="block w-full min-w-0 sm:table-cell sm:w-auto sm:px-8 sm:py-6">
+        <div className="flex min-w-0 items-center gap-3">
           <div
             className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold ${getAdminUserRoleStyle(role)}`}
           >
             {displayName.charAt(0)}
           </div>
-          <div>
-            <span className="block text-sm font-semibold text-gray-900 transition-colors group-hover:text-green-700 dark:text-white dark:group-hover:text-green-400">
+          <div className="min-w-0">
+            <span className="block break-words text-sm font-semibold text-gray-900 transition-colors group-hover:text-green-700 dark:text-white dark:group-hover:text-green-400">
               {displayName}
             </span>
-            <span className="mt-1 block text-[11px] font-medium text-gray-400 dark:text-white">
+            <span className="mt-1 block break-all text-[11px] font-medium text-gray-400 dark:text-white">
               {user.email}
             </span>
           </div>
         </div>
       </td>
-      <td className="px-4 py-6">
+      <td className="block sm:table-cell sm:px-4 sm:py-6">
         <div className="flex justify-center">
           <span
             className={`inline-flex items-center justify-center rounded-full px-4 py-1 text-[10px] font-semibold ${getAdminUserRoleStyle(role)}`}
@@ -149,7 +149,7 @@ const AdminUsersTableRow = memo(function AdminUsersTableRow({
           </span>
         </div>
       </td>
-      <td className="px-4 py-6">
+      <td className="block sm:table-cell sm:px-4 sm:py-6">
         <div className="flex justify-center">
           <Badge
             className={`rounded-full px-4 py-1 text-[10px] font-semibold ${getAdminUserStatusStyle(status)}`}
@@ -158,7 +158,7 @@ const AdminUsersTableRow = memo(function AdminUsersTableRow({
           </Badge>
         </div>
       </td>
-      <td className="px-8 py-6">
+      <td className="ml-auto block sm:table-cell sm:px-8 sm:py-6">
         <div className="flex items-center justify-end gap-3">
           <button
             type="button"
