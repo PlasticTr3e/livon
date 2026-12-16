@@ -10,6 +10,8 @@ import { analyzeSentiment } from "@/services/sentiment";
 /**
  * @swagger
  * /api/comments:
+ * // entitas utama : yg mau diambil studi kasusnya (bisa fitur / entitas database)
+ * // hash commit : kode pengumpulan / push github
  *   get:
  *     summary: Get comments for a project or news
  *     description: Retrieve threaded comments associated with either a projectId or newsId.

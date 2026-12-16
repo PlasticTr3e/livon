@@ -144,14 +144,24 @@ export async function POST(req: NextRequest) {
 
     const { title, content, thumbnailUrl } = result.data;
 
-    const newsItem = await prisma.news.create({
-      data: {
-        title,
-        content,
-        thumbnailUrl: thumbnailUrl || null,
-        createdById: authUser.userId,
-        publishedAt: new Date(),
-      },
+    const newsItem = await prisma.$transaction(async (tx) => {
+      const createdNews = await tx.news.create({
+        data: {
+          title,
+          content,
+          thumbnailUrl: thumbnailUrl || null,
+          createdById: authUser.userId,
+          publishedAt: new Date(),
+        },
+      });
+      await tx.newsAuditLog.create({
+        data: {
+          newsId: createdNews.id,
+          userId: authUser.userId,
+          action: "CREATE",
+        },
+      });
+      return createdNews;
     });
 
     await broadcastNotification({

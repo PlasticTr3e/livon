@@ -26,6 +26,7 @@ model User {
   comments       Comment[]
   donations      Donation[]
   news           News[]          @relation("NewsAuthor")
+  newsAuditLogs  NewsAuditLog[]
   notifications  Notification[]
   projects       Project[]       @relation("AgencyProjects")
   votes          Vote[]
@@ -223,19 +224,34 @@ model Donation {
 }
 
 model News {
-  id           String    @id @default(uuid())
+  id           String         @id @default(uuid())
   createdById  String
   title        String
   content      String?
   thumbnailUrl String?
   publishedAt  DateTime?
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
   deletedAt    DateTime?
   comments     Comment[]
-  author       User      @relation("NewsAuthor", fields: [createdById], references: [id])
+  auditLogs    NewsAuditLog[]
+  author       User           @relation("NewsAuthor", fields: [createdById], references: [id])
 
   @@map("news")
+}
+
+model NewsAuditLog {
+  id        String   @id @default(uuid())
+  newsId    String
+  userId    String
+  action    String
+  createdAt DateTime @default(now())
+
+  news News @relation(fields: [newsId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([newsId, createdAt(sort: Desc)])
+  @@map("news_audit_logs")
 }
 
 model Notification {

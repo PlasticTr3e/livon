@@ -211,22 +211,30 @@ export async function PUT(
       return notFound("Berita yang ingin diubah tidak ditemukan.");
     }
 
-    const updatedNews = await prisma.news.update({
-      where: { id },
-      data: {
-        ...(title && { title }),
-        ...(content !== undefined && { content }),
-        ...(thumbnailUrl !== undefined && { thumbnailUrl }),
-        ...(publishedAt !== undefined && {
-          publishedAt: new Date(publishedAt),
-        }),
-      },
-      include: {
-        author: {
-          select: { id: true, agencyProfile: { select: { agencyName: true } } },
+    const [updatedNews] = await prisma.$transaction([
+      prisma.news.update({
+        where: { id },
+        data: {
+          ...(title && { title }),
+          ...(content !== undefined && { content }),
+          ...(thumbnailUrl !== undefined && { thumbnailUrl }),
+          ...(publishedAt !== undefined && {
+            publishedAt: new Date(publishedAt),
+          }),
         },
-      },
-    });
+        include: {
+          author: {
+            select: {
+              id: true,
+              agencyProfile: { select: { agencyName: true } },
+            },
+          },
+        },
+      }),
+      prisma.newsAuditLog.create({
+        data: { newsId: id, userId: authUser.userId, action: "UPDATE" },
+      }),
+    ]);
 
     await invalidate("news");
     return ok("Berita berhasil diperbarui", { data: updatedNews });
@@ -303,12 +311,12 @@ export async function DELETE(
       return notFound("Berita tidak ditemukan atau sudah dihapus sebelumnya.");
     }
 
-    await prisma.news.update({
-      where: { id },
-      data: {
-        deletedAt: new Date(),
-      },
-    });
+    await prisma.$transaction([
+      prisma.news.update({ where: { id }, data: { deletedAt: new Date() } }),
+      prisma.newsAuditLog.create({
+        data: { newsId: id, userId: authUser.userId, action: "DELETE" },
+      }),
+    ]);
 
     await invalidate("news");
     return ok("Berita berhasil dihapus (ditarik dari penayangan).");
