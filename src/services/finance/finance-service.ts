@@ -472,6 +472,55 @@ export async function createExpenseReport(
   });
 }
 
+export class ExpenseNotFoundError extends Error {
+  constructor() {
+    super("Laporan pengeluaran tidak ditemukan atau sudah dihapus.");
+    this.name = "ExpenseNotFoundError";
+  }
+}
+
+export class ExpenseNotDeletableError extends Error {
+  constructor() {
+    super("laporan pengeluran tidak terhapus");
+    this.name = "ExpenseNotDeleteableError";
+  }
+}
+
+export async function deleteExpenseReport(
+  id: string,
+): Promise<{ id: string; deletedAt: string }> {
+  return prisma.$transaction(async (tx) => {
+    const transaction = await tx.financialTransaction.findFirst({
+      where: { id, deletedAt: null },
+    });
+    if (!transaction) throw new ExpenseNotFoundError();
+    if (
+      transaction.type !== TransactionType.PENGELUARAN ||
+      transaction.paymentOrderId ||
+      transaction.residentBillId
+    ) {
+      throw new ExpenseNotDeletableError();
+    }
+
+    const deletedAt = new Date();
+    const { count } = await tx.financialTransaction.updateMany({
+      where: { id, deletedAt: null },
+      data: { deletedAt },
+    });
+    if (count === 0) throw new ExpenseNotFoundError();
+
+    await tx.financeSummary.update({
+      where: { fundType: transaction.fundType },
+      data: {
+        balance: { increment: transaction.amount },
+        totalExpense: { decrement: transaction.amount },
+      },
+    });
+
+    return { id, deletedAt: deletedAt.toISOString() };
+  });
+}
+
 export async function recordDonation(
   donorUserId: string | null,
   input: CreateDonationInput,
